@@ -1,1 +1,0 @@
-# nateetapkun007-del.github.io
