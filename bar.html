@@ -34,7 +34,7 @@ input{width:36px;background:#14120f;color:#f3ecd8;border:1px solid #4a4132;borde
   <div id="list"></div>
 </div>
 <script type="module">
-import OBR, { buildShape } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm";
+import OBR, { buildShape } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const K = "nimble.tracker", $ = s => document.querySelector(s);
 const MAXA = 3;
 let S = { round: 1, active: null, u: {} }, info = {}, ringId = null, base = 0, t = 0;
@@ -109,7 +109,7 @@ $("#add").onclick = async () => {
   await refresh(); upd();
 };
 $("#nr").onclick = () => { S.round++; S.active = null; Object.values(S.u).forEach(u => Object.assign(u, { a: MAXA, r: true, done: false })); upd(); };
-$("#sd").onclick = () => localStorage.setItem("nimble.side", localStorage.getItem("nimble.side") === "right" ? "left" : "right");
+$("#sd").onclick = () => { try { localStorage.setItem("nimble.side", localStorage.getItem("nimble.side") === "right" ? "left" : "right"); } catch (e) { OBR.notification.show("สลับฝั่งไม่ได้: เบราว์เซอร์บล็อกการเก็บข้อมูล", "WARNING"); } };
 $("#cl").ondblclick = () => { S = { round: 1, active: null, u: {} }; info = {}; upd(); };
 $("#dice").innerHTML = [20, 12, 10, 8, 6, 4].map(n => `<button data-d="${n}">d${n}</button>`).join("");
 $("#dice").onclick = async e => {

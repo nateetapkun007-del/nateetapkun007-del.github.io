@@ -1,20 +1,25 @@
 <!doctype html><meta charset="utf-8">
 <script type="module">
-import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.0.0/+esm";
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const ID = "nimble.bar";
 async function openBar() {
-  const side = localStorage.getItem("nimble.side") || "left";
-  const w = 156, W = await OBR.viewport.getWidth();
-  const h = Math.round((await OBR.viewport.getHeight()) * 0.8);
-  await OBR.popover.open({
-    id: ID, url: new URL("bar.html", location.href).href, width: w, height: h,
-    hidePaper: true, disableClickAway: true, marginThreshold: 0,
-    anchorReference: "POSITION",
-    anchorPosition: { left: side === "left" ? 76 : W - w - 12, top: 70 },
-    transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
-  });
+  let side = "left";
+  try { side = localStorage.getItem("nimble.side") || "left"; } catch (e) {}
+  let W = 1200, H = 800;
+  try { W = await OBR.viewport.getWidth(); H = await OBR.viewport.getHeight(); } catch (e) {}
+  const w = 156, h = Math.round(H * 0.8);
+  try {
+    await OBR.popover.open({
+      id: ID, url: new URL("bar.html", location.href).href, width: w, height: h,
+      hidePaper: true, disableClickAway: true, marginThreshold: 0,
+      anchorReference: "POSITION",
+      anchorPosition: { left: side === "left" ? 76 : W - w - 12, top: 70 },
+      transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
+    });
+  } catch (e) { OBR.notification.show("Nimble: เปิดแถบไม่ได้ - " + e.message, "ERROR"); }
 }
 OBR.onReady(() => {
+  OBR.notification.show("Nimble Tracker โหลดแล้ว");
   openBar();
   window.addEventListener("storage", async (e) => {
     if (e.key === "nimble.side") { await OBR.popover.close(ID); openBar(); }
