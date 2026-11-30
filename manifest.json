@@ -1,8 +1,0 @@
-{
-  "name": "Nimble Combat Tracker",
-  "version": "1.0.0",
-  "manifest_version": 1,
-  "description": "Combat tracker for Nimble: initiative, actions, reactions, HP, turn ring and zoom to token",
-  "icon": "icon.svg",
-  "background_url": "background.html"
-}
