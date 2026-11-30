@@ -1,33 +1,51 @@
 <!doctype html><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font:12px system-ui,sans-serif;color:#f3ecd8;user-select:none;background:transparent}
-#w{height:100vh;overflow:auto;background:#1c1a17f2;border:1px solid #4a4132;border-radius:10px;padding:6px;scrollbar-width:thin}
-.h{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}
-button{background:#3b3427;color:#f3ecd8;border:0;border-radius:5px;padding:3px 6px;cursor:pointer;font-size:12px}
-button:hover{background:#5a4e38}
-#rd{width:100%;text-align:center;font-weight:700;color:#ffd54a}
-.c{margin-bottom:8px;background:#2a261f;border-radius:8px;overflow:hidden;border:2px solid transparent}
-.c.on{border-color:#ffd54a;animation:p 1s infinite alternate}
-.c.dn{opacity:.45}
-@keyframes p{to{box-shadow:0 0 12px #ffd54a}}
-.pt{height:84px;background:#111 center/cover;cursor:zoom-in;position:relative}
-.pt b{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;background:#000b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.x{position:absolute;top:2px;right:2px;padding:0 5px;background:#000a}
-.r{display:flex;align-items:center;gap:3px;padding:3px 4px}
-input{width:36px;background:#14120f;color:#f3ecd8;border:1px solid #4a4132;border-radius:4px;padding:2px;text-align:center}
-.pp{width:16px;height:16px;border-radius:50%;border:2px solid #6cc4ff;cursor:pointer}
-.pp.f{background:#6cc4ff}
-.pp.re{border-color:#ff9a5c;margin-left:6px}
-.pp.re.f{background:#ff9a5c}
-@media (prefers-reduced-motion:reduce){.c.on{animation:none}}
+body{margin:0;font:12px 'Noto Serif Thai',Georgia,serif;color:#ecdfc0;user-select:none;background:#130f0b}
+#w{height:100vh;overflow:auto;padding:9px 8px;scrollbar-width:thin;scrollbar-color:#6b5326 transparent;
+ background:radial-gradient(120% 70% at 50% 0,#2b2015 0,#17120d 60%,#0f0b08);
+ box-shadow:inset 0 0 0 1px #6b5326,inset 0 0 0 4px #17120d,inset 0 0 0 5px #3d2f17}
+.h{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+#rd{width:100%;text-align:center;font:700 15px 'Cinzel','Noto Serif Thai',serif;letter-spacing:.06em;color:#e8b84a;text-shadow:0 0 8px #e8b84a66}
+.rule{width:100%;height:9px;position:relative;margin:0 0 2px;background:linear-gradient(90deg,transparent,#8a6a2c 30%,#8a6a2c 70%,transparent) center/100% 1px no-repeat}
+.rule::after{content:"";position:absolute;left:50%;top:1px;width:7px;height:7px;background:#e8b84a;transform:translateX(-50%) rotate(45deg);box-shadow:0 0 0 2px #17120d}
+button{font:inherit;font-size:11.5px;background:linear-gradient(#3a2d19,#261d10);color:#ecdfc0;border:1px solid #6b5326;border-radius:4px;padding:3px 7px;cursor:pointer}
+button:hover{background:linear-gradient(#54421f,#3a2d19);border-color:#e8b84a}
+#add,#nr{flex:1}
+#dice{gap:3px;margin-bottom:10px}
+#dice button{flex:1;min-width:38px;padding:2px 0;font-family:'Cinzel',serif;font-weight:600}
+.c{margin-bottom:12px;background:#211a11;border:1px solid #6b5326;border-radius:6px;overflow:hidden;position:relative;box-shadow:0 0 0 2px #17120d,0 0 0 3px #3d2f17,0 4px 8px #000a}
+.c.on{border-color:#e8b84a;animation:glow 1.4s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 2px #17120d,0 0 6px #e8b84a88}to{box-shadow:0 0 0 2px #17120d,0 0 16px #e8b84a}}
+.c.on .pt::before{content:"\2694\FE0E";position:absolute;left:4px;top:4px;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#e8b84a;color:#2b1d08;font-size:12px;z-index:1}
+.c.dn{filter:grayscale(.85) brightness(.75)}
+.pt{height:90px;background:#0d0a07 center/cover;cursor:zoom-in;position:relative;box-shadow:inset 0 -28px 22px -8px #000d,inset 0 0 14px #000a}
+.pt b{position:absolute;left:0;right:0;bottom:0;padding:0 6px 3px;font:600 11.5px 'Cinzel','Noto Serif Thai',serif;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000}
+.x{position:absolute;top:3px;right:3px;padding:0 5px;line-height:15px;background:#000a;border-color:#4a3a1c}
+.hb{height:6px;background:#0d0a07;border-top:1px solid #3d2f17;border-bottom:1px solid #3d2f17}
+.hb s{display:block;height:100%;background:linear-gradient(#7fbf5a,#4f8a35);transition:width .3s}
+.hb.mid s{background:linear-gradient(#e8b84a,#b8841f)}
+.hb.lo s{background:linear-gradient(#d9503a,#8f2415)}
+.r{display:flex;align-items:center;gap:4px;padding:4px 6px}
+input{flex:1;width:100%;min-width:0;background:#0f0b08;color:#f6e7bd;border:1px solid #4a3a1c;border-radius:3px;padding:2px 0;text-align:center;font:600 12px 'Cinzel',serif}
+input:focus{outline:0;border-color:#e8b84a}
+.ic{width:24px;padding:2px 0;text-align:center}
+.p{justify-content:center;gap:9px;padding:5px 6px}
+.pp{width:13px;height:13px;border:2px solid #5fb3d9;border-radius:2px;transform:rotate(45deg);cursor:pointer;transition:background .15s,box-shadow .15s}
+.pp.f{background:#5fb3d9;box-shadow:0 0 7px #5fb3d9}
+.pp.re{border-color:#e07a3c;border-radius:50%;transform:none;margin-left:6px}
+.pp.re.f{background:#e07a3c;box-shadow:0 0 7px #e07a3c}
+@media (prefers-reduced-motion:reduce){.c.on{animation:none;box-shadow:0 0 0 2px #17120d,0 0 10px #e8b84a}}
 </style>
 <div id="w">
   <div class="h">
     <div id="rd"></div>
-    <button id="add" title="เพิ่มโทเค็นที่เลือกอยู่">➕ เพิ่ม</button>
-    <button id="nr" title="เริ่มรอบใหม่ (รีเซ็ต Action/Reaction)">⟳ รอบ</button>
-    <button id="cl" title="ดับเบิลคลิกเพื่อล้างทั้งหมด">🗑</button>
+    <div class="rule"></div>
+    <button id="add" title="เพิ่มโทเค็นที่เลือกอยู่">✚ เพิ่ม</button>
+    <button id="nr" title="เริ่มรอบใหม่ (รีเซ็ต Action/Reaction)">⟳ รอบใหม่</button>
+    <button id="cl" title="ดับเบิลคลิกเพื่อล้างทั้งหมด">✕</button>
   </div>
   <div class="h" id="dice"></div>
   <div id="list"></div>
@@ -50,12 +68,13 @@ function render() {
   $("#rd").textContent = "รอบที่ " + S.round;
   const ids = Object.keys(S.u).filter(i => info[i]).sort((a, b) => S.u[b].init - S.u[a].init);
   $("#list").innerHTML = ids.map(id => {
-    const u = S.u[id], f = info[id];
+    const u = S.u[id], f = info[id], pct = u.mhp > 0 ? Math.max(0, Math.min(100, u.hp / u.mhp * 100)) : 0, hc = pct <= 25 ? " lo" : pct <= 50 ? " mid" : "";
     return `<div class="c${S.active === id ? " on" : ""}${u.done ? " dn" : ""}" data-id="${id}">
-      <div class="pt" data-a="zoom" title="คลิกเพื่อซูมไปที่โทเค็น" style="background-image:url(&quot;${esc(f.img)}&quot;)"><b>${esc(f.n)}</b><button class="x" data-a="del">×</button></div>
-      <div class="r"><input data-k="init" value="${u.init}" title="Initiative"><button data-a="roll" title="ทอย d20">🎲</button><button data-a="go" title="ถึงตา">▶</button><button data-a="done" title="จบตา">✓</button></div>
-      <div class="r">${[1, 2, 3].map(n => `<span class="pp${n <= u.a ? " f" : ""}" data-a="pip" data-n="${n}" title="Action"></span>`).join("")}<span class="pp re${u.r ? " f" : ""}" data-a="re" title="Reaction"></span></div>
-      <div class="r">HP <input data-k="hp" value="${u.hp}">/<input data-k="mhp" value="${u.mhp}"></div>
+      <div class="pt" data-a="zoom" title="คลิกเพื่อซูมไปที่โทเค็น" style="background-image:url(&quot;${esc(f.img)}&quot;)"><b>${esc(f.n)}</b><button class="x" data-a="del" title="เอาออก">×</button></div>
+      <div class="hb${hc}"><s style="width:${pct}%"></s></div>
+      <div class="r"><input data-k="init" value="${u.init}" title="Initiative"><button class="ic" data-a="roll" title="ทอย d20">⚄</button><button class="ic" data-a="go" title="ถึงตา">⚔\uFE0E</button><button class="ic" data-a="done" title="จบตา">✓</button></div>
+      <div class="r p">${[1, 2, 3].map(n => `<span class="pp${n <= u.a ? " f" : ""}" data-a="pip" data-n="${n}" title="Action"></span>`).join("")}<span class="pp re${u.r ? " f" : ""}" data-a="re" title="Reaction"></span></div>
+      <div class="r">HP <input data-k="hp" value="${u.hp}"> / <input data-k="mhp" value="${u.mhp}"></div>
     </div>`;
   }).join("");
 }
