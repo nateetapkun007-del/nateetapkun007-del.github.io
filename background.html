@@ -1,28 +1,47 @@
 <!doctype html><meta charset="utf-8">
 <script type="module">
-import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const ID = "nimble.bar";
-async function openBar() {
-  let side = "left";
-  try { side = localStorage.getItem("nimble.side") || "left"; } catch (e) {}
-  let W = 1200, H = 800;
-  try { W = await OBR.viewport.getWidth(); H = await OBR.viewport.getHeight(); } catch (e) {}
-  const w = 156, h = Math.round(H * 0.8);
-  try {
-    await OBR.popover.open({
-      id: ID, url: new URL("bar.html", location.href).href, width: w, height: h,
-      hidePaper: true, disableClickAway: true, marginThreshold: 0,
-      anchorReference: "POSITION",
-      anchorPosition: { left: side === "left" ? 76 : W - w - 12, top: 70 },
-      transformOrigin: { horizontal: "LEFT", vertical: "TOP" },
-    });
-  } catch (e) { OBR.notification.show("Nimble: เปิดแถบไม่ได้ - " + e.message, "ERROR"); }
+import OBR, { buildShape } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const K = "nimble.tracker";
+let S = { round: 1, active: null, u: {} }, ringId = null, base = 0, t = 0;
+
+async function placeRing() {
+  const id = S.active;
+  if (!id || !S.u[id]) { if (ringId) { OBR.scene.local.deleteItems([ringId]).catch(() => {}); ringId = null; } return; }
+  let b; try { b = await OBR.scene.items.getItemBounds([id]); } catch { return; }
+  base = Math.max(b.width, b.height) * 1.2;
+  if (!ringId) {
+    const it = buildShape().shapeType("CIRCLE").width(base).height(base).position(b.center)
+      .fillOpacity(0).strokeColor("#ffd54a").strokeWidth(8).layer("ATTACHMENT").locked(true).disableHit(true).build();
+    ringId = it.id; await OBR.scene.local.addItems([it]);
+  } else {
+    await OBR.scene.local.updateItems([ringId], a => { if (a[0]) { a[0].position = b.center; a[0].width = base; a[0].height = base; } }).catch(() => {});
+  }
 }
-OBR.onReady(() => {
-  OBR.notification.show("Nimble Tracker โหลดแล้ว");
-  openBar();
-  window.addEventListener("storage", async (e) => {
-    if (e.key === "nimble.side") { await OBR.popover.close(ID); openBar(); }
+setInterval(() => {
+  if (!ringId) return; t += 0.15;
+  const k = 1 + 0.06 * Math.sin(t);
+  OBR.scene.local.updateItems([ringId], a => { if (a[0]) { a[0].width = base * k; a[0].height = base * k; a[0].style.strokeOpacity = 0.7 + 0.3 * Math.sin(t); } }).catch(() => {});
+}, 80);
+
+async function addToTracker(items) {
+  const m = await OBR.room.getMetadata();
+  const s = m[K] || { round: 1, active: null, u: {} };
+  items.filter(i => i.type === "IMAGE").forEach(i => { s.u[i.id] ??= { init: 0, a: 3, r: true, hp: 0, mhp: 0, done: false }; });
+  await OBR.room.setMetadata({ [K]: s });
+  OBR.notification.show("เพิ่มเข้า Tracker แล้ว");
+}
+
+OBR.onReady(async () => {
+  OBR.broadcast.onMessage("nimble.roll", e => OBR.notification.show(e.data));
+  OBR.contextMenu.create({
+    id: "nimble.add",
+    icons: [{ icon: new URL("icon.svg", location.href).href, label: "เพิ่มเข้า Nimble Tracker", filter: { every: [{ key: "layer", value: "CHARACTER" }] } }],
+    onClick: ctx => addToTracker(ctx.items),
   });
+  OBR.room.onMetadataChange(m => { if (m[K]) { S = m[K]; placeRing(); } });
+  const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
+  if (await OBR.scene.isReady()) placeRing();
+  OBR.scene.onReadyChange(r => { ringId = null; if (r) placeRing(); });
+  OBR.scene.items.onChange(() => { if (S.active) placeRing(); });
 });
 </script>

@@ -27,17 +27,16 @@ input{width:36px;background:#14120f;color:#f3ecd8;border:1px solid #4a4132;borde
     <div id="rd"></div>
     <button id="add" title="เพิ่มโทเค็นที่เลือกอยู่">➕ เพิ่ม</button>
     <button id="nr" title="เริ่มรอบใหม่ (รีเซ็ต Action/Reaction)">⟳ รอบ</button>
-    <button id="sd" title="สลับซ้าย/ขวา">⇄</button>
     <button id="cl" title="ดับเบิลคลิกเพื่อล้างทั้งหมด">🗑</button>
   </div>
   <div class="h" id="dice"></div>
   <div id="list"></div>
 </div>
 <script type="module">
-import OBR, { buildShape } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const K = "nimble.tracker", $ = s => document.querySelector(s);
 const MAXA = 3;
-let S = { round: 1, active: null, u: {} }, info = {}, ringId = null, base = 0, t = 0;
+let S = { round: 1, active: null, u: {} }, info = {};
 const roll = n => 1 + Math.floor(Math.random() * n);
 const say = txt => OBR.broadcast.sendMessage("nimble.roll", txt, { destination: "ALL" });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -61,30 +60,11 @@ function render() {
   }).join("");
 }
 
-async function placeRing() {
-  const id = S.active;
-  if (!id || !S.u[id]) { if (ringId) { OBR.scene.local.deleteItems([ringId]).catch(() => {}); ringId = null; } return; }
-  let b; try { b = await OBR.scene.items.getItemBounds([id]); } catch { return; }
-  base = Math.max(b.width, b.height) * 1.2;
-  if (!ringId) {
-    const it = buildShape().shapeType("CIRCLE").width(base).height(base).position(b.center)
-      .fillOpacity(0).strokeColor("#ffd54a").strokeWidth(8).layer("ATTACHMENT").locked(true).disableHit(true).build();
-    ringId = it.id; await OBR.scene.local.addItems([it]);
-  } else {
-    await OBR.scene.local.updateItems([ringId], a => { if (a[0]) { a[0].position = b.center; a[0].width = base; a[0].height = base; } }).catch(() => {});
-  }
-}
-setInterval(() => {
-  if (!ringId) return; t += 0.15;
-  const k = 1 + 0.06 * Math.sin(t);
-  OBR.scene.local.updateItems([ringId], a => { if (a[0]) { a[0].width = base * k; a[0].height = base * k; a[0].style.strokeOpacity = 0.7 + 0.3 * Math.sin(t); } }).catch(() => {});
-}, 80);
-
 async function zoom(id) {
   const b = await OBR.scene.items.getItemBounds([id]), h = Math.max(b.width, b.height) * 3, c = b.center;
   OBR.viewport.animateToBounds({ min: { x: c.x - h, y: c.y - h }, max: { x: c.x + h, y: c.y + h }, width: 2 * h, height: 2 * h, center: c });
 }
-const upd = () => { render(); placeRing(); OBR.room.setMetadata({ [K]: S }); };
+const upd = () => { render(); OBR.room.setMetadata({ [K]: S }); };
 
 $("#list").addEventListener("click", e => {
   const b = e.target.closest("[data-a]"); if (!b) return;
@@ -109,7 +89,6 @@ $("#add").onclick = async () => {
   await refresh(); upd();
 };
 $("#nr").onclick = () => { S.round++; S.active = null; Object.values(S.u).forEach(u => Object.assign(u, { a: MAXA, r: true, done: false })); upd(); };
-$("#sd").onclick = () => { try { localStorage.setItem("nimble.side", localStorage.getItem("nimble.side") === "right" ? "left" : "right"); } catch (e) { OBR.notification.show("สลับฝั่งไม่ได้: เบราว์เซอร์บล็อกการเก็บข้อมูล", "WARNING"); } };
 $("#cl").ondblclick = () => { S = { round: 1, active: null, u: {} }; info = {}; upd(); };
 $("#dice").innerHTML = [20, 12, 10, 8, 6, 4].map(n => `<button data-d="${n}">d${n}</button>`).join("");
 $("#dice").onclick = async e => {
@@ -118,15 +97,15 @@ $("#dice").onclick = async e => {
 };
 
 OBR.onReady(async () => {
-  OBR.broadcast.onMessage("nimble.roll", e => OBR.notification.show(e.data));
-  OBR.room.onMetadataChange(async m => { if (m[K]) { S = m[K]; await refresh(); render(); placeRing(); } });
+  try { OBR.action.setHeight(Math.round((await OBR.viewport.getHeight()) * 0.8)); } catch (e) {}
+  OBR.room.onMetadataChange(async m => { if (m[K]) { S = m[K]; await refresh(); render(); } });
   const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
-  const go = async () => { await refresh(); render(); placeRing(); };
+  const go = async () => { await refresh(); render(); };
   if (await OBR.scene.isReady()) go();
-  OBR.scene.onReadyChange(r => { ringId = null; if (r) go(); });
+  OBR.scene.onReadyChange(r => { if (r) go(); });
   OBR.scene.items.onChange(its => {
     let ch = false; its.forEach(i => { if (S.u[i.id] && put(i)) ch = true; });
-    if (ch) render(); if (S.active) placeRing();
+    if (ch) render();
   });
 });
 </script>
