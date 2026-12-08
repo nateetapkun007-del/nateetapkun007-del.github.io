@@ -1,0 +1,148 @@
+<!doctype html><meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--g:#e8b84a;--br:#6b5326;--pa:#ecdfc0}
+body{margin:0;font:12px 'Noto Serif Thai',Georgia,serif;color:var(--pa);user-select:none}
+#q{height:100vh;overflow:auto;padding:10px;background:radial-gradient(120% 60% at 50% 0,#2b2015,#17120d 55%,#0f0b08);border-radius:10px;
+ box-shadow:inset 0 0 0 1px var(--br),inset 0 0 0 4px #17120d,inset 0 0 0 5px #3d2f17,0 6px 18px #000c;scrollbar-width:thin;scrollbar-color:var(--br) transparent}
+button{font:inherit;font-size:11.5px;background:linear-gradient(#3a2d19,#241b0f);color:var(--pa);border:1px solid var(--br);border-radius:5px;padding:4px 8px;cursor:pointer;transition:.15s}
+button:hover{background:linear-gradient(#54421f,#3a2d19);border-color:var(--g)}
+input{width:48px;background:#0f0b08;color:#f6e7bd;border:1px solid #4a3a1c;border-radius:4px;padding:3px 0;text-align:center;font:600 12px 'Cinzel',serif}
+input[type=checkbox]{width:auto;margin:0}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hd b{font:700 15px 'Cinzel',serif;letter-spacing:.2em;background:linear-gradient(#f8e19a,#c8922a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hd button{padding:0 7px}
+#who{display:flex;align-items:center;gap:8px;min-height:44px}
+.pt{width:44px;height:44px;border-radius:8px;border:2px solid var(--g);background:#0d0a07 center/cover;flex:none;box-shadow:0 0 10px #e8b84a66}
+#who b{font:700 12.5px 'Cinzel','Noto Serif Thai',serif;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#who small{color:#a39370}
+.em{color:#a39370;padding:8px 0}
+.pips{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0 6px}
+.pp{width:22px;height:22px;border:3px solid #5fb3d9;border-radius:3px;transform:rotate(45deg);cursor:pointer;transition:.15s}
+.pp.f{background:#5fb3d9;box-shadow:0 0 10px #5fb3d9}
+.pp.re{border-color:#e07a3c;border-radius:50%;transform:none;margin-left:8px}
+.pp.re.f{background:#e07a3c;box-shadow:0 0 10px #e07a3c}
+.lg{text-align:center;font-size:10px;color:#a39370;margin-bottom:6px}
+#dn{width:100%}
+hr{border:0;border-top:1px solid #3d2f17;margin:10px 0}
+#dice{display:flex;gap:3px;margin-bottom:6px}
+#dice button{flex:1;height:34px;padding:0;border:0;border-radius:0;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:linear-gradient(#f0d27a,#a8761c);color:#2b1d08;font:700 10.5px 'Cinzel',serif}
+#dice button:hover{background:linear-gradient(#fff0b0,#c8922a);transform:scale(1.1)}
+#pool{display:flex;flex-wrap:wrap;gap:3px;min-height:30px;padding:4px;align-items:center;background:#120d08;border:1px dashed #4a3a1c;border-radius:6px;margin-bottom:6px}
+#pool:empty::before{content:"กดลูกเต๋าเพื่อเพิ่ม · ซ้ายสุด = Primary";font-size:10px;color:#8f7f5c}
+.chip{min-width:28px;padding:2px 4px;text-align:center;border:1px solid var(--br);border-radius:5px;font:600 11px 'Cinzel',serif;cursor:pointer;background:#2a2012}
+.chip.pri{border-color:var(--g);color:var(--g);box-shadow:0 0 7px #e8b84a88}
+.mr{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+#al{flex:1;text-align:center;font-size:11px;color:#9fd3ec;cursor:pointer}
+#go{flex:1;font-weight:700;color:#2b1d08;background:linear-gradient(#f0d27a,#b8841f);border-color:#f3d37a;padding:6px 0}
+.pl{display:flex;align-items:center;gap:4px;font-size:10px;color:#b9a77d;cursor:pointer;margin-bottom:6px}
+#out{text-align:center}
+#out:empty{display:none}
+.dr{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:4px 0}
+.die{width:26px;height:26px;line-height:22px;text-align:center;border-radius:6px;border:2px solid #8a6a2c;background:linear-gradient(#f3e4bd,#d3bb86);color:#2b1d08;font:700 13px 'Cinzel',serif}
+.die.pri{border-color:var(--g);box-shadow:0 0 8px var(--g)}
+.die.ex{background:linear-gradient(#ffd98a,#e8a43a)}
+.die.roll{animation:tumble .45s linear infinite}
+.die.set{animation:pop .3s ease-out}
+.tot{font:700 18px 'Cinzel','Noto Serif Thai',serif}
+.tag{font:700 12px 'Cinzel','Noto Serif Thai',serif}
+.tag.crit{color:#ffd54a;text-shadow:0 0 8px #ffd54a;animation:pop .4s}
+.tag.miss{color:#e0624a}
+.adv{font-size:10px;color:#9fd3ec}
+@keyframes tumble{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-9px) rotate(110deg)}60%{transform:translateY(0) rotate(230deg)}100%{transform:translateY(0) rotate(360deg)}}
+@keyframes pop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<div id="q">
+  <div class="hd"><b>NIMBLE</b><button id="x" title="ปิดแผงด่วน (เปิดกลับได้จากปุ่ม 📌 ในแผงหลัก)">✕</button></div>
+  <div id="who"></div>
+  <div id="act"></div>
+  <hr>
+  <div id="dice"></div>
+  <div id="pool"></div>
+  <div class="mr"><button id="am" title="เสียเปรียบเพิ่ม">−</button><span id="al" title="คลิกเพื่อรีเซ็ตเป็นปกติ"></span><button id="ap" title="ได้เปรียบเพิ่ม">+</button></div>
+  <div class="mr"><span>โบนัส</span><input id="mod" value="0"><label class="pl" style="margin:0 0 0 auto"><input type="checkbox" id="pl">ธรรมดา</label></div>
+  <div class="mr"><button id="go">⚄ ทอย</button><button id="clr" title="ล้างถาด">✕</button></div>
+  <div id="out"></div>
+</div>
+<script type="module">
+import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
+const K = "nimble.tracker", QID = "nimble.quick", $ = s => document.querySelector(s);
+let S = { round: 1, active: null, u: {} }, pool = [], adv = 0, seq = 0;
+const roll = n => 1 + Math.floor(Math.random() * n), sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const save = () => OBR.room.setMetadata({ [K]: S });
+
+async function draw() {
+  const u = S.u[S.active];
+  if (!u) { $("#who").innerHTML = `<div class="em">ยังไม่มีใครถึงตา</div>`; $("#act").innerHTML = ""; return; }
+  let nm = "?", img = "";
+  try { const [it] = await OBR.scene.items.getItems([S.active]); nm = it?.name || it?.text?.plainText || "?"; img = it?.image?.url || ""; } catch (e) {}
+  $("#who").innerHTML = `<div class="pt" style="background-image:url(&quot;${esc(img)}&quot;)"></div><div style="min-width:0"><b>${esc(nm)}</b><small>รอบที่ ${S.round}</small></div>`;
+  $("#act").innerHTML = `<div class="pips">${[1, 2, 3].map(n => `<span class="pp${n <= u.a ? " f" : ""}" data-n="${n}" title="Action"></span>`).join("")}<span class="pp re${u.r ? " f" : ""}" data-r="1" title="Reaction"></span></div><div class="lg">Action ×3 · Reaction</div><button id="dn">✓ จบตา</button>`;
+}
+$("#act").onclick = e => {
+  const u = S.u[S.active]; if (!u) return;
+  const n = +e.target.dataset.n;
+  if (n) u.a = u.a === n ? n - 1 : n;
+  else if (e.target.dataset.r) u.r = !u.r;
+  else if (e.target.id === "dn") { u.done = true; S.active = null; }
+  else return;
+  draw(); save();
+};
+$("#x").onclick = () => { try { localStorage.setItem("nimble.q", "0"); } catch (e) {} OBR.popover.close(QID); };
+
+const label = ds => { const g = []; ds.forEach(n => { const l = g[g.length - 1]; l && l.n === n ? l.c++ : g.push({ n, c: 1 }); }); return g.map(x => x.c + "d" + x.n).join("+"); };
+function rollNow(ds, mod, plain, adv) {
+  const P = ds[0], vals = ds.map(roll), extra = [], pr = [vals[0]];
+  for (let i = 0; i < Math.abs(adv); i++) pr.push(roll(P));
+  vals[0] = adv < 0 ? Math.min(...pr) : Math.max(...pr);
+  plain = plain || P === 20;
+  const miss = !plain && vals[0] === 1, crit = !plain && !miss && vals[0] === P;
+  if (crit) { let r; do { r = roll(P); extra.push(r); } while (r === P && extra.length < 20); }
+  const sum = vals.concat(extra).reduce((a, b) => a + b, 0) + mod;
+  return { vals, extra, miss, crit, total: miss ? 0 : sum, pr: pr.length > 1 ? pr : null };
+}
+async function show(ds, mod, r, who) {
+  const my = ++seq, out = $("#out");
+  out.innerHTML = `<div class="dr">${ds.map((n, i) => `<span class="die roll${i ? "" : " pri"}">?</span>`).join("")}</div>`;
+  const tiles = [...out.querySelectorAll(".die")];
+  const flick = setInterval(() => tiles.forEach((el, i) => el.textContent = roll(ds[i])), 70);
+  try {
+    await sleep(800); clearInterval(flick); if (my !== seq) return;
+    tiles.forEach((el, i) => { el.textContent = r.vals[i]; el.classList.replace("roll", "set"); });
+    await sleep(350);
+    for (const v of r.extra) { if (my !== seq) return; out.querySelector(".dr").insertAdjacentHTML("beforeend", `<span class="die ex set">${v}</span>`); await sleep(300); }
+    if (my !== seq) return;
+    const tag = r.miss ? `<div class="tag miss">พลาด!</div>` : r.crit ? `<div class="tag crit">★ CRIT! ★</div>` : "";
+    out.insertAdjacentHTML("beforeend", tag + (r.pr ? `<div class="adv">Primary ${r.pr.join(" / ")} → ใช้ ${r.vals[0]}</div>` : "") + `<div class="tot">= ${r.total}</div>`);
+  } finally {
+    clearInterval(flick);
+    OBR.broadcast.sendMessage("nimble.roll", `${who} ทอย ${label(ds)}${mod ? (mod > 0 ? "+" : "") + mod : ""}${r.pr ? " (Primary " + r.pr.join("/") + ")" : ""}: ${r.vals.join(",")}${r.extra.length ? " +[" + r.extra.join(",") + "]" : ""} = ${r.total}${r.miss ? " พลาด" : ""}${r.crit ? " ★CRIT" : ""}`, { destination: "ALL" });
+  }
+}
+const drawPool = () => { $("#pool").innerHTML = pool.map((n, i) => `<span class="chip${i ? "" : " pri"}" data-i="${i}" title="คลิกเพื่อเอาออก">d${n}</span>`).join(""); };
+const drawAdv = () => { $("#al").textContent = adv > 0 ? "ได้เปรียบ ×" + adv : adv < 0 ? "เสียเปรียบ ×" + -adv : "ปกติ"; };
+$("#dice").innerHTML = [4, 6, 8, 10, 12, 20].map(n => `<button data-d="${n}">d${n}</button>`).join("");
+$("#dice").onclick = e => { const n = +e.target.dataset.d; if (n && pool.length < 12) { pool.push(n); drawPool(); } };
+$("#pool").onclick = e => { const i = e.target.dataset.i; if (i !== undefined) { pool.splice(+i, 1); drawPool(); } };
+$("#clr").onclick = () => { pool = []; drawPool(); $("#out").innerHTML = ""; };
+$("#am").onclick = () => { adv--; drawAdv(); };
+$("#ap").onclick = () => { adv++; drawAdv(); };
+$("#al").onclick = () => { adv = 0; drawAdv(); };
+$("#go").onclick = async () => {
+  if (!pool.length) return;
+  const ds = pool.slice(), mod = parseInt($("#mod").value) || 0;
+  show(ds, mod, rollNow(ds, mod, $("#pl").checked, adv), await OBR.player.getName());
+};
+drawAdv();
+
+OBR.onReady(async () => {
+  OBR.room.onMetadataChange(m => { if (m[K]) { S = m[K]; draw(); } });
+  const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
+  draw();
+  OBR.scene.onReadyChange(r => { if (r) draw(); });
+});
+</script>

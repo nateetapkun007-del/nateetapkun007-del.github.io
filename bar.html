@@ -24,9 +24,9 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
 .rm{width:48px;height:48px;border-radius:50%;border:2px solid var(--g);background:radial-gradient(#3a2a12,#17120d);display:grid;place-content:center;text-align:center;box-shadow:0 0 14px #e8b84a55,inset 0 0 8px #000}
 .rm small{font-size:8.5px;color:#c9b88c;line-height:1}
 .rm b{font:700 19px 'Cinzel',serif;color:var(--g);line-height:1.1}
-#tools{display:flex;gap:5px;padding:0 12px 8px}
-#tools button{flex:1}
-#cl,#un,#cam{flex:none!important;width:34px}
+#tools{display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 8px}
+#tools button{flex:1;min-width:70px}
+#cl,#un,#cam,#qk{flex:none!important;width:34px;min-width:0!important}
 #nr.hot{border-color:var(--g);color:var(--g);animation:glow 1.2s ease-in-out infinite alternate}
 #tabs{display:flex;padding:0 12px;border-bottom:1px solid #3d2f17}
 .tb{flex:1;background:none!important;border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px;font:700 12px 'Cinzel','Noto Serif Thai',serif;color:#9c8a62;transform:none!important}
@@ -102,7 +102,7 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
 .hs{color:#d6a5a5;font-size:11px;padding:3px 0}
 .nogm .gmo{display:none!important}
 .adv{font-size:10.5px;color:#9fd3ec}
-#al{flex:1;text-align:center;font-size:11px;color:#9fd3ec}
+#al{flex:1;text-align:center;font-size:11px;color:#9fd3ec;cursor:pointer}
 #log{font-size:10.5px;color:#b9a77d;line-height:1.5;margin-top:4px;max-height:150px;overflow:auto}
 #log div{border-bottom:1px solid #2a2012;padding:2px 0}
 #cam.on{border-color:var(--g);color:var(--g);box-shadow:0 0 8px #e8b84a66}
@@ -120,7 +120,7 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
   <div id="tools">
     <button id="add" title="เพิ่มโทเค็นที่เลือกอยู่">✚ เพิ่ม</button>
     <button id="nr" title="เริ่มรอบใหม่ (รีเซ็ต Action/Reaction)">⟳ รอบใหม่</button>
-    <button id="un" class="ic" title="ย้อนกลับการแก้ไขล่าสุด">↶</button><button id="cam" class="ic gmo" title="ให้กล้องของทุกคนเลื่อนตามตาปัจจุบัน">📍</button><button id="cl" class="gmo" title="ดับเบิลคลิกเพื่อล้างทั้งหมด">✕</button>
+    <button id="r1" title="กลับไปรอบที่ 1 (รีเซ็ต Action/Reaction/จบตาของทุกคน)">↺ รอบ 1</button><button id="un" class="ic" title="ย้อนกลับการแก้ไขล่าสุด">↶</button><button id="cam" class="ic gmo" title="ให้กล้องของทุกคนเลื่อนตามตาปัจจุบัน">📍</button><button id="qk" class="ic" title="เปิดแผงด่วนข้างจอ (ทอยเต๋า + Action/Reaction)">📌</button><button id="cl" class="gmo" title="ดับเบิลคลิกเพื่อล้างทั้งหมด">✕</button>
   </div>
   <div id="tabs"><button class="tb on" data-t="pc">⚔&#xFE0E; สนามรบ</button><button class="tb" data-t="pd">⚄ ลูกเต๋า</button></div>
   <div id="main">
@@ -221,6 +221,14 @@ $("#add").onclick = async () => {
   snap(); its.forEach(i => { S.u[i.id] = { w: 0, init: 0, a: MAXA, r: true, hp: 0, mhp: 0, done: false }; });
   await refresh(); upd(); OBR.notification.show("เพิ่ม " + its.length + " ตัวเข้า Tracker แล้ว");
 };
+$("#r1").onclick = () => { snap(); S.round = 1; S.active = null; Object.values(S.u).forEach(u => Object.assign(u, { a: MAXA, r: true, done: false })); upd(); };
+$("#qk").onclick = async () => {
+  try { localStorage.setItem("nimble.q", "1"); } catch (e) {}
+  let W = 1200, H = 800; try { W = await OBR.viewport.getWidth(); H = await OBR.viewport.getHeight(); } catch (e) {}
+  const w = 214, h = Math.min(440, Math.round(H * 0.78));
+  OBR.popover.open({ id: "nimble.quick", url: new URL("quick.html", location.href).href, width: w, height: h, hidePaper: true, disableClickAway: true, marginThreshold: 0,
+    anchorReference: "POSITION", anchorPosition: { left: W - w - 84, top: 80 }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" } }).catch(() => {});
+};
 $("#un").onclick = async () => { if (!hist.length) return; S = JSON.parse(hist.pop()); await refresh(); upd(); };
 $("#cam").onclick = () => { snap(); S.cam = !S.cam; upd(); };
 $("#nr").onclick = () => { snap(); S.round++; S.active = null; Object.values(S.u).forEach(u => Object.assign(u, { a: MAXA, r: true, done: false })); upd(); };
@@ -266,9 +274,10 @@ async function show(ds, mod, r, who) {
 $("#dice").onclick = e => { const n = +e.target.dataset.d; if (!n || pool.length >= 12) return; pool.push(n); drawPool(); };
 $("#pool").onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; pool.splice(+i, 1); drawPool(); };
 const drawAdv = () => { $("#al").textContent = adv > 0 ? "ได้เปรียบ ×" + adv : adv < 0 ? "เสียเปรียบ ×" + -adv : "ปกติ"; };
-$("#am").onclick = () => { adv = Math.max(-3, adv - 1); drawAdv(); };
-$("#ap").onclick = () => { adv = Math.min(3, adv + 1); drawAdv(); };
+$("#am").onclick = () => { adv--; drawAdv(); };
+$("#ap").onclick = () => { adv++; drawAdv(); };
 drawAdv();
+$("#al").onclick = () => { adv = 0; drawAdv(); };
 const drawLog = () => { $("#lh").hidden = !log.length; $("#log").innerHTML = log.map(t => `<div>${esc(t)}</div>`).join(""); };
 $("#clr").onclick = () => { pool = []; drawPool(); $("#out").innerHTML = ""; };
 $("#go").onclick = async () => {

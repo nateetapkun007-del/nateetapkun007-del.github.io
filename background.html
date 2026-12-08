@@ -1,26 +1,40 @@
 <!doctype html><meta charset="utf-8">
 <script type="module">
 import OBR, { buildShape } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
-const K = "nimble.tracker";
-let S = { round: 1, active: null, u: {} }, ringId = null, base = 0, t = 0;
+const K = "nimble.tracker", QID = "nimble.quick";
+let S = { round: 1, active: null, u: {} }, ids = null, base = 0, t = 0;
 
+async function openQuick() {
+  let W = 1200, H = 800;
+  try { W = await OBR.viewport.getWidth(); H = await OBR.viewport.getHeight(); } catch (e) {}
+  const w = 214, h = Math.min(440, Math.round(H * 0.78));
+  try {
+    await OBR.popover.open({ id: QID, url: new URL("quick.html", location.href).href, width: w, height: h,
+      hidePaper: true, disableClickAway: true, marginThreshold: 0, anchorReference: "POSITION",
+      anchorPosition: { left: W - w - 84, top: 80 }, transformOrigin: { horizontal: "LEFT", vertical: "TOP" } });
+  } catch (e) {}
+}
 async function placeRing() {
   const id = S.active;
-  if (!id || !S.u[id]) { if (ringId) { OBR.scene.local.deleteItems([ringId]).catch(() => {}); ringId = null; } return; }
+  if (!id || !S.u[id]) { if (ids) { OBR.scene.local.deleteItems(ids).catch(() => {}); ids = null; } return; }
   let b; try { b = await OBR.scene.items.getItemBounds([id]); } catch { return; }
-  base = Math.max(b.width, b.height) * 1.2;
-  if (!ringId) {
-    const it = buildShape().shapeType("CIRCLE").width(base).height(base).position(b.center)
-      .fillOpacity(0).strokeColor("#ffd54a").strokeWidth(8).layer("ATTACHMENT").locked(true).disableHit(true).build();
-    ringId = it.id; await OBR.scene.local.addItems([it]);
+  base = Math.max(b.width, b.height);
+  if (!ids) {
+    const mk = (k, layer, fill, sc) => buildShape().shapeType("CIRCLE").width(base * k).height(base * k).position(b.center)
+      .fillColor("#ffd54a").fillOpacity(fill).strokeColor(sc).strokeWidth(5).layer(layer).locked(true).disableHit(true).build();
+    const disc = mk(1.5, "MOUNT", 0.28, "#ffd54a"), ring = mk(1.2, "ATTACHMENT", 0, "#fff1b0");
+    ids = [disc.id, ring.id]; await OBR.scene.local.addItems([disc, ring]);
   } else {
-    await OBR.scene.local.updateItems([ringId], a => { if (a[0]) { a[0].position = b.center; a[0].width = base; a[0].height = base; } }).catch(() => {});
+    await OBR.scene.local.updateItems(ids, a => a.forEach(x => { x.position = b.center; })).catch(() => {});
   }
 }
 setInterval(() => {
-  if (!ringId) return; t += 0.15;
-  const k = 1 + 0.06 * Math.sin(t);
-  OBR.scene.local.updateItems([ringId], a => { if (a[0]) { a[0].width = base * k; a[0].height = base * k; a[0].style.strokeOpacity = 0.7 + 0.3 * Math.sin(t); } }).catch(() => {});
+  if (!ids) return; t += 0.12;
+  const k = 1 + 0.05 * Math.sin(t), d0 = ids[0];
+  OBR.scene.local.updateItems(ids, a => a.forEach(x => {
+    const d = x.id === d0; x.width = x.height = base * (d ? 1.5 : 1.2) * k;
+    x.style.strokeOpacity = d ? 0.6 + 0.3 * Math.sin(t) : 0.95; x.style.fillOpacity = d ? 0.22 + 0.1 * Math.sin(t) : 0;
+  })).catch(() => { ids = null; });
 }, 80);
 
 async function focus(id) {
@@ -32,7 +46,7 @@ async function focus(id) {
 async function addToTracker(items) {
   const m = await OBR.room.getMetadata();
   const s = m[K] || { round: 1, active: null, u: {} };
-  items.filter(i => i.type === "IMAGE").forEach(i => { s.u[i.id] ??= { init: 0, a: 3, r: true, hp: 0, mhp: 0, done: false }; });
+  items.filter(i => i.type === "IMAGE").forEach(i => { s.u[i.id] ??= { w: 0, init: 0, a: 3, r: true, hp: 0, mhp: 0, done: false }; });
   await OBR.room.setMetadata({ [K]: s });
   OBR.notification.show("เพิ่มเข้า Tracker แล้ว");
 }
@@ -50,8 +64,10 @@ OBR.onReady(async () => {
     if (S.cam && S.active && S.active !== prev) focus(S.active);
   });
   const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
+  let closed = false; try { closed = localStorage.getItem("nimble.q") === "0"; } catch (e) {}
+  if (!closed) openQuick();
   if (await OBR.scene.isReady()) placeRing();
-  OBR.scene.onReadyChange(r => { ringId = null; if (r) placeRing(); });
+  OBR.scene.onReadyChange(r => { ids = null; if (r) placeRing(); });
   OBR.scene.items.onChange(() => { if (S.active) placeRing(); });
 });
 </script>
