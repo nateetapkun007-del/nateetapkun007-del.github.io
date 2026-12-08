@@ -23,6 +23,12 @@ setInterval(() => {
   OBR.scene.local.updateItems([ringId], a => { if (a[0]) { a[0].width = base * k; a[0].height = base * k; a[0].style.strokeOpacity = 0.7 + 0.3 * Math.sin(t); } }).catch(() => {});
 }, 80);
 
+async function focus(id) {
+  try {
+    const x = await OBR.scene.items.getItemBounds([id]), h = Math.max(x.width, x.height) * 3, c = x.center;
+    OBR.viewport.animateToBounds({ min: { x: c.x - h, y: c.y - h }, max: { x: c.x + h, y: c.y + h }, width: 2 * h, height: 2 * h, center: c });
+  } catch (e) {}
+}
 async function addToTracker(items) {
   const m = await OBR.room.getMetadata();
   const s = m[K] || { round: 1, active: null, u: {} };
@@ -38,7 +44,11 @@ OBR.onReady(async () => {
     icons: [{ icon: new URL("icon.svg", location.href).href, label: "เพิ่มเข้า Nimble Tracker", filter: { every: [{ key: "layer", value: "CHARACTER" }] } }],
     onClick: ctx => addToTracker(ctx.items),
   });
-  OBR.room.onMetadataChange(m => { if (m[K]) { S = m[K]; placeRing(); } });
+  OBR.room.onMetadataChange(m => {
+    if (!m[K]) return;
+    const prev = S.active; S = m[K]; placeRing();
+    if (S.cam && S.active && S.active !== prev) focus(S.active);
+  });
   const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
   if (await OBR.scene.isReady()) placeRing();
   OBR.scene.onReadyChange(r => { ringId = null; if (r) placeRing(); });

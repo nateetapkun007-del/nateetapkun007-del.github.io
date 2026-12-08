@@ -26,7 +26,7 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
 .rm b{font:700 19px 'Cinzel',serif;color:var(--g);line-height:1.1}
 #tools{display:flex;gap:5px;padding:0 12px 8px}
 #tools button{flex:1}
-#cl{flex:none!important;width:34px}
+#cl,#un,#cam{flex:none!important;width:34px}
 #nr.hot{border-color:var(--g);color:var(--g);animation:glow 1.2s ease-in-out infinite alternate}
 #tabs{display:flex;padding:0 12px;border-bottom:1px solid #3d2f17}
 .tb{flex:1;background:none!important;border:0;border-bottom:2px solid transparent;border-radius:0;padding:7px;font:700 12px 'Cinzel','Noto Serif Thai',serif;color:#9c8a62;transform:none!important}
@@ -96,6 +96,16 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
 .tag{font:700 12px 'Cinzel','Noto Serif Thai',serif}
 .tag.crit{color:#ffd54a;text-shadow:0 0 8px #ffd54a;animation:pop .4s}
 .tag.miss{color:#e0624a}
+.cd{display:flex;gap:2px;flex-wrap:wrap}
+.cd button{padding:0 3px;font-size:12px;opacity:.35;background:none;border-color:#3d2f17;filter:grayscale(1)}
+.cd button.on{opacity:1;filter:none;border-color:var(--g);background:#3a2d19}
+.hs{color:#d6a5a5;font-size:11px;padding:3px 0}
+.nogm .gmo{display:none!important}
+.adv{font-size:10.5px;color:#9fd3ec}
+#al{flex:1;text-align:center;font-size:11px;color:#9fd3ec}
+#log{font-size:10.5px;color:#b9a77d;line-height:1.5;margin-top:4px;max-height:150px;overflow:auto}
+#log div{border-bottom:1px solid #2a2012;padding:2px 0}
+#cam.on{border-color:var(--g);color:var(--g);box-shadow:0 0 8px #e8b84a66}
 @keyframes glow{from{box-shadow:0 0 0 1px #e8b84a44,0 0 6px #e8b84a66}to{box-shadow:0 0 0 1px #e8b84a,0 0 18px #e8b84a}}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 @keyframes tumble{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-9px) rotate(110deg)}60%{transform:translateY(0) rotate(230deg)}80%{transform:translateY(-4px) rotate(300deg)}100%{transform:translateY(0) rotate(360deg)}}
@@ -108,9 +118,9 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
     <div class="rm" title="รอบที่"><small>รอบ</small><b id="rn">1</b></div>
   </div>
   <div id="tools">
-    <button id="add" title="เพิ่มโทเค็นที่เลือกอยู่">✚ เพิ่มโทเค็น</button>
+    <button id="add" title="เพิ่มโทเค็นที่เลือกอยู่">✚ เพิ่ม</button>
     <button id="nr" title="เริ่มรอบใหม่ (รีเซ็ต Action/Reaction)">⟳ รอบใหม่</button>
-    <button id="cl" title="ดับเบิลคลิกเพื่อล้างทั้งหมด">✕</button>
+    <button id="un" class="ic" title="ย้อนกลับการแก้ไขล่าสุด">↶</button><button id="cam" class="ic gmo" title="ให้กล้องของทุกคนเลื่อนตามตาปัจจุบัน">📍</button><button id="cl" class="gmo" title="ดับเบิลคลิกเพื่อล้างทั้งหมด">✕</button>
   </div>
   <div id="tabs"><button class="tb on" data-t="pc">⚔&#xFE0E; สนามรบ</button><button class="tb" data-t="pd">⚄ ลูกเต๋า</button></div>
   <div id="main">
@@ -122,8 +132,10 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
       <div class="sec">เลือกลูกเต๋า · ลูกซ้ายสุด = Primary Die</div>
       <div id="dice"></div>
       <div id="pool"></div>
+      <div class="mr"><button id="am" class="ic" title="เสียเปรียบเพิ่ม">−</button><span id="al"></span><button id="ap" class="ic" title="ได้เปรียบเพิ่ม">+</button></div>
       <div class="mr"><span class="lb">โบนัส</span><input id="mod" value="0" title="ค่าบวก/ลบ"><button id="go">⚄ ทอย</button><button id="clr" class="ic" title="ล้างถาด">✕</button></div>
       <label class="pl"><input type="checkbox" id="pl"> ทอยธรรมดา (ไม่ Miss/Crit)</label>
+      <div class="sec" id="lh" hidden style="margin-top:10px">ประวัติการทอย</div><div id="log"></div>
     </div>
   </div>
   <div id="out"></div>
@@ -132,7 +144,8 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
 import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const K = "nimble.tracker", $ = s => document.querySelector(s);
 const MAXA = 3;
-let step = 1;
+let step = 1, adv = 0, gm = false, hist = [], log = [];
+const snap = () => { hist.push(JSON.stringify(S)); if (hist.length > 30) hist.shift(); };
 let S = { round: 1, active: null, u: {} }, info = {};
 const roll = n => 1 + Math.floor(Math.random() * n);
 const say = txt => OBR.broadcast.sendMessage("nimble.roll", txt, { destination: "ALL" });
@@ -143,22 +156,26 @@ const put = i => {
 };
 async function refresh() { (await OBR.scene.items.getItems(Object.keys(S.u))).forEach(put); }
 
+const CD = [["💤", "หลับ"], ["😵", "มึน"], ["🙈", "บอด"], ["😱", "กลัว"], ["⛓", "ถูกจับ"], ["🧪", "พิษ"], ["🔥", "ไหม้"], ["🛡", "ป้องกัน"]];
 const card = id => {
   const u = S.u[id], f = info[id], pct = u.mhp > 0 ? Math.max(0, Math.min(100, u.hp / u.mhp * 100)) : 0, hc = pct <= 25 ? " lo" : pct <= 50 ? " mid" : "";
+  const hid = !gm && u.hide;
   return `<div class="c${S.active === id ? " on" : ""}${u.done ? " dn" : ""}" data-id="${id}">
     <div class="lf"><div class="pt" data-a="zoom" title="คลิกเพื่อซูมไปที่โทเค็น" style="background-image:url(&quot;${esc(f.img)}&quot;)"></div>
       <div class="ir"><input data-k="init" value="${u.init}" title="Initiative"><button class="ic" data-a="roll" title="ทอย d20 เป็น Initiative">⚄</button></div></div>
     <div class="rt">
-      <div class="nm"><b>${esc(f.n)}</b><button class="x" data-a="del" title="เอาออกจาก Tracker">×</button></div>
-      <div class="hb${hc}"><s style="width:${pct}%"></s></div>
-      <div class="hr"><button class="ic" data-a="hp-" title="ลด HP">−</button><input data-k="hp" value="${u.hp}" title="HP ปัจจุบัน">/<input data-k="mhp" value="${u.mhp}" title="HP สูงสุด"><button class="ic" data-a="hp+" title="เพิ่ม HP">+</button></div>
+      <div class="nm"><b>${esc(f.n)}</b><button class="x gmo" data-a="del" title="เอาออกจาก Tracker">×</button></div>
+      ${hid ? `<div class="hs">${u.mhp > 0 && pct <= 50 ? "🩸 Bloodied" : "แข็งแรงดี"}</div>` : `<div class="hb${hc}"><s style="width:${pct}%"></s></div>
+      <div class="hr"><button class="ic" data-a="hp-" title="ลด HP">−</button><input data-k="hp" value="${u.hp}" title="HP ปัจจุบัน">/<input data-k="mhp" value="${u.mhp}" title="HP สูงสุด"><button class="ic" data-a="hp+" title="เพิ่ม HP">+</button></div>`}
       <div class="pw"><span class="pips">${[1, 2, 3].map(n => `<span class="pp${n <= u.a ? " f" : ""}" data-a="pip" data-n="${n}" title="Action"></span>`).join("")}<span class="pp re${u.r ? " f" : ""}" data-a="re" title="Reaction"></span></span>
         <span class="wd" title="Wounds"><button data-a="w-">−</button><i>☠ ${u.w || 0}</i><button data-a="w+">+</button></span></div>
-      <div class="ab"><button class="gob" data-a="go">⚔\uFE0E ถึงตา</button><button data-a="done">${u.done ? "↺ คืนตา" : "✓ จบตา"}</button></div>
+      <div class="cd">${CD.map((c, i) => `<button class="${(u.cd || []).includes(i) ? "on" : ""}" data-a="cd" data-c="${i}" title="${c[1]}">${c[0]}</button>`).join("")}</div>
+      <div class="ab"><button class="gob" data-a="go">⚔\uFE0E ถึงตา</button><button data-a="done">${u.done ? "↺ คืนตา" : "✓ จบตา"}</button><button class="ic gmo" data-a="hide" title="ซ่อน HP จากผู้เล่น">${u.hide ? "🙈" : "👁"}</button></div>
     </div></div>`;
 };
 function render() {
   $("#rn").textContent = S.round;
+  document.body.classList.toggle("nogm", !gm); $("#cam").classList.toggle("on", !!S.cam);
   const all = Object.keys(S.u).filter(i => info[i]);
   const ids = all.sort((a, b) => (S.u[a].done - S.u[b].done) || (S.u[b].init - S.u[a].init));
   const act = info[S.active], allDone = all.length > 0 && all.every(i => S.u[i].done);
@@ -178,12 +195,15 @@ $("#list").addEventListener("click", e => {
   const b = e.target.closest("[data-a]"); if (!b) return;
   const id = b.closest(".c").dataset.id, u = S.u[id], a = b.dataset.a;
   if (a === "zoom") return zoom(id);
+  snap();
   if (a === "del") { delete S.u[id]; if (S.active === id) S.active = null; }
   if (a === "roll") { const r = rollNow([20], 0, true); u.init = r.total; show([20], 0, r, info[id].n + " (Initiative)"); }
   if (a === "go") { if (S.u[S.active] && S.active !== id) S.u[S.active].done = true; S.active = id; Object.assign(u, { a: MAXA, r: true, done: false }); }
   if (a === "done") { u.done = !u.done; if (u.done && S.active === id) S.active = null; }
   if (a === "pip") { const n = +b.dataset.n; u.a = u.a === n ? n - 1 : n; }
   if (a === "re") u.r = !u.r;
+  if (a === "hide") u.hide = !u.hide;
+  if (a === "cd") { const c = +b.dataset.c, l = u.cd || []; u.cd = l.includes(c) ? l.filter(x => x !== c) : [...l, c]; }
   if (a === "hp-") u.hp = Math.max(0, u.hp - step);
   if (a === "hp+") u.hp = u.mhp > 0 ? Math.min(u.mhp, u.hp + step) : u.hp + step;
   if (a === "w-") u.w = Math.max(0, (u.w || 0) - 1);
@@ -191,30 +211,35 @@ $("#list").addEventListener("click", e => {
   upd();
 });
 $("#list").addEventListener("change", e => {
-  const k = e.target.dataset.k; if (!k) return;
+  const k = e.target.dataset.k; if (!k) return; snap();
   S.u[e.target.closest(".c").dataset.id][k] = +e.target.value || 0; upd();
 });
 $("#add").onclick = async () => {
   const sel = (await OBR.player.getSelection()) || [];
-  const its = await OBR.scene.items.getItems(sel);
-  its.filter(i => i.type === "IMAGE").forEach(i => { S.u[i.id] ??= { w: 0, init: 0, a: MAXA, r: true, hp: 0, mhp: 0, done: false }; });
-  await refresh(); upd();
+  const its = (await OBR.scene.items.getItems(sel)).filter(i => i.type === "IMAGE" && !S.u[i.id]);
+  if (!its.length) return OBR.notification.show(sel.length ? "โทเค็นที่เลือกอยู่ใน Tracker แล้ว" : "เลือกโทเค็นบนแมพก่อน แล้วค่อยกด ✚ เพิ่ม", "WARNING");
+  snap(); its.forEach(i => { S.u[i.id] = { w: 0, init: 0, a: MAXA, r: true, hp: 0, mhp: 0, done: false }; });
+  await refresh(); upd(); OBR.notification.show("เพิ่ม " + its.length + " ตัวเข้า Tracker แล้ว");
 };
-$("#nr").onclick = () => { S.round++; S.active = null; Object.values(S.u).forEach(u => Object.assign(u, { a: MAXA, r: true, done: false })); upd(); };
-$("#cl").ondblclick = () => { S = { round: 1, active: null, u: {} }; info = {}; upd(); };
+$("#un").onclick = async () => { if (!hist.length) return; S = JSON.parse(hist.pop()); await refresh(); upd(); };
+$("#cam").onclick = () => { snap(); S.cam = !S.cam; upd(); };
+$("#nr").onclick = () => { snap(); S.round++; S.active = null; Object.values(S.u).forEach(u => Object.assign(u, { a: MAXA, r: true, done: false })); upd(); };
+$("#cl").ondblclick = () => { snap(); S = { round: 1, active: null, u: {} }; info = {}; upd(); };
 $("#dice").innerHTML = [20, 12, 10, 8, 6, 4].map(n => `<button data-d="${n}">d${n}</button>`).join("");
 let pool = [], seq = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const label = ds => { const g = []; ds.forEach(n => { const l = g[g.length - 1]; l && l.n === n ? l.c++ : g.push({ n, c: 1 }); }); return g.map(x => x.c + "d" + x.n).join("+"); };
 const drawPool = () => { $("#pool").innerHTML = pool.map((n, i) => `<span class="chip${i ? "" : " pri"}" data-i="${i}" title="คลิกเพื่อเอาออก">d${n}</span>`).join(""); };
 // Nimble: leftmost die = Primary Die. Primary 1 = miss, Primary max = crit (roll only the Primary Die again, repeating on max).
-function rollNow(ds, mod, plain) {
-  const P = ds[0], vals = ds.map(roll), extra = [];
+function rollNow(ds, mod, plain, adv = 0) {
+  const P = ds[0], vals = ds.map(roll), extra = [], pr = [vals[0]];
+  for (let i = 0; i < Math.abs(adv); i++) pr.push(roll(P));
+  vals[0] = adv < 0 ? Math.min(...pr) : Math.max(...pr);
   plain = plain || P === 20;
   const miss = !plain && vals[0] === 1, crit = !plain && !miss && vals[0] === P;
   if (crit) { let r; do { r = roll(P); extra.push(r); } while (r === P && extra.length < 20); }
   const sum = vals.concat(extra).reduce((a, b) => a + b, 0) + mod;
-  return { vals, extra, miss, crit, total: miss ? 0 : sum };
+  return { vals, extra, miss, crit, total: miss ? 0 : sum, pr: pr.length > 1 ? pr : null };
 }
 async function show(ds, mod, r, who) {
   const my = ++seq, out = $("#out");
@@ -232,20 +257,25 @@ async function show(ds, mod, r, who) {
     }
     if (my !== seq) return;
     const tag = r.miss ? `<div class="tag miss">พลาด! (ไม่เกิดดาเมจ)</div>` : r.crit ? `<div class="tag crit">★ CRIT! ★</div>` : "";
-    out.insertAdjacentHTML("beforeend", tag + `<div class="tot">= ${r.total}${mod ? ` <small>(${mod > 0 ? "+" : ""}${mod})</small>` : ""}</div>`);
+    out.insertAdjacentHTML("beforeend", tag + (r.pr ? `<div class="adv">Primary ${r.pr.join(" / ")} → ใช้ ${r.vals[0]}</div>` : "") + `<div class="tot">= ${r.total}${mod ? ` <small>(${mod > 0 ? "+" : ""}${mod})</small>` : ""}</div>`);
   } finally {
     clearInterval(flick);
-    say(`${who || await OBR.player.getName()} ทอย ${label(ds)}${mod ? (mod > 0 ? "+" : "") + mod : ""}: ${r.vals.join(",")}${r.extra.length ? " +[" + r.extra.join(",") + "]" : ""} = ${r.total}${r.miss ? " พลาด" : ""}${r.crit ? " ★CRIT" : ""}`);
+    say(`${who || await OBR.player.getName()} ทอย ${label(ds)}${mod ? (mod > 0 ? "+" : "") + mod : ""}${r.pr ? " (Primary " + r.pr.join("/") + ")" : ""}: ${r.vals.join(",")}${r.extra.length ? " +[" + r.extra.join(",") + "]" : ""} = ${r.total}${r.miss ? " พลาด" : ""}${r.crit ? " ★CRIT" : ""}`);
   }
 }
 $("#dice").onclick = e => { const n = +e.target.dataset.d; if (!n || pool.length >= 12) return; pool.push(n); drawPool(); };
 $("#pool").onclick = e => { const i = e.target.dataset.i; if (i === undefined) return; pool.splice(+i, 1); drawPool(); };
+const drawAdv = () => { $("#al").textContent = adv > 0 ? "ได้เปรียบ ×" + adv : adv < 0 ? "เสียเปรียบ ×" + -adv : "ปกติ"; };
+$("#am").onclick = () => { adv = Math.max(-3, adv - 1); drawAdv(); };
+$("#ap").onclick = () => { adv = Math.min(3, adv + 1); drawAdv(); };
+drawAdv();
+const drawLog = () => { $("#lh").hidden = !log.length; $("#log").innerHTML = log.map(t => `<div>${esc(t)}</div>`).join(""); };
 $("#clr").onclick = () => { pool = []; drawPool(); $("#out").innerHTML = ""; };
 $("#go").onclick = async () => {
   if (!pool.length) return;
   const ds = pool.slice(), mod = parseInt($("#mod").value) || 0;
   const who = await OBR.player.getName();
-  show(ds, mod, rollNow(ds, mod, $("#pl").checked), who);
+  show(ds, mod, rollNow(ds, mod, $("#pl").checked, adv), who);
 };
 
 document.querySelectorAll(".tb").forEach(b => b.onclick = () => {
@@ -256,6 +286,8 @@ $("#steps").onclick = e => { const n = +e.target.dataset.s; if (n) { step = n; r
 
 OBR.onReady(async () => {
   try { OBR.action.setWidth(330); } catch (e) {}
+  try { gm = (await OBR.player.getRole()) === "GM"; } catch (e) {}
+  OBR.broadcast.onMessage("nimble.roll", e => { log = [e.data, ...log].slice(0, 10); drawLog(); });
   try { OBR.action.setHeight(Math.round((await OBR.viewport.getHeight()) * 0.8)); } catch (e) {}
   OBR.room.onMetadataChange(async m => { if (m[K]) { S = m[K]; await refresh(); render(); } });
   const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
