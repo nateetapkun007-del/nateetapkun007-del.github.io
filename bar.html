@@ -113,6 +113,11 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
 .mv button{padding:3px 7px}
 .c.ko .pt{filter:grayscale(1) brightness(.6)}
 .c.ko .pt::before{content:"💀";position:absolute;inset:0;display:grid;place-items:center;font-size:26px}
+.df{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-size:10px;color:#a39370}
+.df input{flex:none;width:28px}
+.df button{padding:2px 6px}
+.df .on,.pl .on{border-color:var(--g);color:var(--g);box-shadow:0 0 7px #e8b84a66}
+.c.tg{outline:2px solid #ff5a4a;outline-offset:1px}
 @keyframes glow{from{box-shadow:0 0 0 1px #e8b84a44,0 0 6px #e8b84a66}to{box-shadow:0 0 0 1px #e8b84a,0 0 18px #e8b84a}}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 @keyframes tumble{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-9px) rotate(110deg)}60%{transform:translateY(0) rotate(230deg)}80%{transform:translateY(-4px) rotate(300deg)}100%{transform:translateY(0) rotate(360deg)}}
@@ -142,6 +147,7 @@ input[type=checkbox]{flex:none;width:auto;margin:0}
       <div class="mr"><button id="am" class="ic" title="เสียเปรียบเพิ่ม">−</button><span id="al"></span><button id="ap" class="ic" title="ได้เปรียบเพิ่ม">+</button></div>
       <div class="mr"><span class="lb">โบนัส</span><input id="mod" value="0" title="ค่าบวก/ลบ"><button id="go">⚄ ทอย</button><button id="clr" class="ic" title="ล้างถาด">✕</button></div>
       <label class="pl"><input type="checkbox" id="pl"> ทอยธรรมดา (ไม่ Miss/Crit)</label>
+      <label class="pl"><input type="checkbox" id="dm" checked> ดาเมจลดเลือดเป้าที่ล็อก 🎯</label>
       <div class="sec" id="lh" hidden style="margin-top:10px">ประวัติการทอย</div><div id="log"></div>
     </div>
   </div>
@@ -152,6 +158,7 @@ import OBR from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const K = "nimble.tracker", $ = s => document.querySelector(s);
 const MAXA = 3;
 const r1 = x => Math.round(x * 10) / 10;
+const ATL = { n: "ไม่มีเกราะ", m: "เกราะกลาง", h: "เกราะหนัก" };
 let step = 1, adv = 0, gm = false, hist = [], log = [];
 const snap = () => { hist.push(JSON.stringify(S)); if (hist.length > 30) hist.shift(); };
 let S = { round: 1, active: null, u: {} }, info = {};
@@ -168,7 +175,7 @@ const CD = [["💤", "หลับ"], ["😵", "มึน"], ["🙈", "บอด
 const card = id => {
   const u = S.u[id], f = info[id], pct = u.mhp > 0 ? Math.max(0, Math.min(100, u.hp / u.mhp * 100)) : 0, hc = pct <= 25 ? " lo" : pct <= 50 ? " mid" : "";
   const hid = !gm && u.hide, ko = u.mhp > 0 && u.hp <= 0, mv = r1(u.mv ?? u.spd ?? 6);
-  return `<div class="c${S.active === id ? " on" : ""}${u.done ? " dn" : ""}${ko ? " ko" : ""}" data-id="${id}">
+  return `<div class="c${S.active === id ? " on" : ""}${u.done ? " dn" : ""}${ko ? " ko" : ""}${S.tg === id ? " tg" : ""}" data-id="${id}">
     <div class="lf"><div class="pt" data-a="zoom" title="คลิกเพื่อซูมไปที่โทเค็น" style="background-image:url(&quot;${esc(f.img)}&quot;)"></div>
       <div class="ir"><input data-k="init" value="${u.init}" title="Initiative"><button class="ic" data-a="roll" title="ทอย d20 เป็น Initiative">⚄</button></div></div>
     <div class="rt">
@@ -178,6 +185,7 @@ const card = id => {
       <div class="pw"><span class="pips">${[1, 2, 3].map(n => `<span class="pp${n <= u.a ? " f" : ""}" data-a="pip" data-n="${n}" title="Action"></span>`).join("")}<span class="pp re${u.r ? " f" : ""}" data-a="re" title="Reaction"></span></span>
         <span class="wd" title="Wounds"><button data-a="w-">−</button><i>☠ ${u.w || 0}</i><button data-a="w+">+</button></span></div>
       <div class="mv${mv < 0 ? " neg" : ""}"><button class="ic" data-a="mv-" title="ใช้การเดิน 1 ช่อง">−</button><span>👣 ${mv} / <input data-k="spd" value="${u.spd ?? 6}" title="Speed (จำนวนช่อง)"></span><button class="ic" data-a="mv+" title="คืนการเดิน 1 ช่อง">+</button><button data-a="dash" title="Dash: เพิ่มการเดินอีกเท่า Speed">⚡</button></div>
+      <div class="df"><button class="ic${S.tg === id ? " on" : ""}" data-a="tg" title="ล็อกเป้าหมาย (ดาเมจที่ทอยจะลดเลือดตัวนี้)">🎯</button><button data-a="at" title="ประเภทเกราะ: ไม่มี = รับเต็ม · กลาง = รับเฉพาะแต้มลูกเต๋า · หนัก = ครึ่งหนึ่งของแต้มลูกเต๋า">${ATL[u.at || "n"]}</button>AR<input data-k="ar" value="${u.ar || 0}" title="ค่าเกราะ (ลดดาเมจเมื่อ Defend)">โล่<input data-k="sh" value="${u.sh || 0}" title="ค่าโล่ (ลดฟรี ไม่ต้อง Defend)"><button class="ic${u.df ? " on" : ""}" data-a="df" title="Defend: ใช้ Reaction ลดดาเมจครั้งถัดไปด้วยค่าเกราะ">🛡</button></div>
       <div class="cd">${CD.map((c, i) => `<button class="${(u.cd || []).includes(i) ? "on" : ""}" data-a="cd" data-c="${i}" title="${c[1]}">${c[0]}</button>`).join("")}</div>
       <div class="ab"><button class="gob" data-a="go">⚔\uFE0E ถึงตา</button><button data-a="done">${u.done ? "↺ คืนตา" : "✓ จบตา"}</button><button class="ic gmo" data-a="hide" title="ซ่อน HP จากผู้เล่น">${u.hide ? "🙈" : "👁"}</button></div>
     </div></div>`;
@@ -205,13 +213,16 @@ $("#list").addEventListener("click", e => {
   const id = b.closest(".c").dataset.id, u = S.u[id], a = b.dataset.a;
   if (a === "zoom") return zoom(id);
   snap();
-  if (a === "del") { delete S.u[id]; if (S.active === id) S.active = null; }
+  if (a === "del") { delete S.u[id]; if (S.active === id) S.active = null; if (S.tg === id) S.tg = null; }
   if (a === "roll") { const r = rollNow([20], 0, true); u.init = r.total; show([20], 0, r, info[id].n + " (Initiative)"); }
   if (a === "go") { if (S.u[S.active] && S.active !== id) S.u[S.active].done = true; S.active = id; Object.assign(u, { a: MAXA, r: true, done: false, mv: u.spd ?? 6 }); }
   if (a === "done") { u.done = !u.done; if (u.done && S.active === id) S.active = null; }
   if (a === "pip") { const n = +b.dataset.n; u.a = u.a === n ? n - 1 : n; }
   if (a === "re") u.r = !u.r;
   if (a === "hide") u.hide = !u.hide;
+  if (a === "tg") S.tg = S.tg === id ? null : id;
+  if (a === "at") u.at = { n: "m", m: "h", h: "n" }[u.at || "n"];
+  if (a === "df") u.df = !u.df;
   if (a === "mv-") u.mv = r1((u.mv ?? u.spd ?? 6) - 1);
   if (a === "mv+") u.mv = r1((u.mv ?? u.spd ?? 6) + 1);
   if (a === "dash") u.mv = r1((u.mv ?? 0) + (u.spd ?? 6));
@@ -292,11 +303,16 @@ drawAdv();
 $("#al").onclick = () => { adv = 0; drawAdv(); };
 const drawLog = () => { $("#lh").hidden = !log.length; $("#log").innerHTML = log.map(t => `<div>${esc(t)}</div>`).join(""); };
 $("#clr").onclick = () => { pool = []; drawPool(); $("#out").innerHTML = ""; };
+const sendDmg = (ds, r, mod) => {
+  if (!S.tg || !S.u[S.tg] || !$("#dm").checked || $("#pl").checked || ds[0] === 20 || r.miss) return;
+  OBR.broadcast.sendMessage("nimble.dmg", { t: S.tg, d: r.vals.concat(r.extra).reduce((a, b) => a + b, 0), m: mod }, { destination: "ALL" });
+};
 $("#go").onclick = async () => {
   if (!pool.length) return;
   const ds = pool.slice(), mod = parseInt($("#mod").value) || 0;
   const who = await OBR.player.getName();
-  show(ds, mod, rollNow(ds, mod, $("#pl").checked, adv), who);
+  const r = rollNow(ds, mod, $("#pl").checked, adv);
+  show(ds, mod, r, who).then(() => sendDmg(ds, r, mod));
 };
 
 document.querySelectorAll(".tb").forEach(b => b.onclick = () => {

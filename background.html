@@ -3,7 +3,7 @@
 import OBR, { buildShape, buildLabel } from "https://cdn.jsdelivr.net/npm/@owlbear-rodeo/sdk@3.1.0/+esm";
 const K = "nimble.tracker", QID = "nimble.quick";
 let S = { round: 1, active: null, u: {} }, ids = null, base = 0, t = 0;
-let lid = null, lp = null, gm = false, dpi = 150, meas = "CHEBYSHEV", gtype = "SQUARE";
+let tid = null, lid = null, lp = null, gm = false, dpi = 150, meas = "CHEBYSHEV", gtype = "SQUARE";
 
 async function openQuick() {
   let W = 1200, H = 800;
@@ -56,6 +56,38 @@ setInterval(() => {
   })).catch(() => { ids = null; });
 }, 80);
 
+async function placeTarget() {
+  const id = S.tg;
+  if (!id || !S.u[id]) { if (tid) OBR.scene.local.deleteItems([tid]).catch(() => {}); tid = null; return; }
+  let b; try { b = await OBR.scene.items.getItemBounds([id]); } catch { return; }
+  const d = Math.max(b.width, b.height) * 1.3;
+  if (!tid) {
+    const it = buildShape().shapeType("CIRCLE").width(d).height(d).position(b.center).fillOpacity(0)
+      .strokeColor("#ff5a4a").strokeWidth(6).layer("ATTACHMENT").locked(true).disableHit(true).build();
+    tid = it.id; await OBR.scene.local.addItems([it]);
+  } else {
+    await OBR.scene.local.updateItems([tid], a => { if (a[0]) { a[0].position = b.center; a[0].width = d; a[0].height = d; } }).catch(() => {});
+  }
+}
+async function lockTarget(item) {
+  const m = await OBR.room.getMetadata(), s = m[K] || { round: 1, active: null, u: {} };
+  s.u[item.id] ??= { w: 0, init: 0, a: 3, r: true, hp: 0, mhp: 0, done: false, spd: 6, mv: 6 };
+  s.tg = s.tg === item.id ? null : item.id;
+  await OBR.room.setMetadata({ [K]: s });
+}
+async function applyDmg(d) {
+  if (!gm) return;
+  const s = (await OBR.room.getMetadata())[K], u = s?.u[d.t]; if (!u) return;
+  const at = u.at || "n", base = at === "m" ? d.d : at === "h" ? Math.floor(d.d / 2) : d.d + d.m;
+  const sh = u.sh || 0, ar = u.df ? (u.ar || 0) : 0, fin = Math.max(0, base - sh - ar);
+  u.hp = Math.max(0, (u.hp || 0) - fin);
+  if (u.df) { u.df = false; u.r = false; }
+  await OBR.room.setMetadata({ [K]: s });
+  let nm = "?"; try { const [it] = await OBR.scene.items.getItems([d.t]); nm = it?.name || it?.text?.plainText || "?"; } catch (e) {}
+  const how = at === "m" ? `เกราะกลาง: นับแต้มลูกเต๋า ${d.d}` : at === "h" ? `เกราะหนัก: ครึ่งของ ${d.d}` : `${d.d}${d.m ? (d.m > 0 ? "+" : "") + d.m : ""}`;
+  const hp = u.mhp > 0 && !u.hide ? ` · HP ${u.hp}/${u.mhp}` : "";
+  OBR.broadcast.sendMessage("nimble.roll", `🎯 ${nm} รับ ${fin} (${how}${sh ? " −โล่" + sh : ""}${ar ? " −เกราะ" + ar : ""})${hp}`, { destination: "ALL" });
+}
 async function readGrid() {
   try { dpi = await OBR.scene.grid.getDpi(); meas = await OBR.scene.grid.getMeasurement(); gtype = await OBR.scene.grid.getType(); } catch (e) {}
 }
@@ -84,6 +116,12 @@ async function addToTracker(items) {
 
 OBR.onReady(async () => {
   OBR.broadcast.onMessage("nimble.roll", e => OBR.notification.show(e.data));
+  OBR.broadcast.onMessage("nimble.dmg", e => applyDmg(e.data));
+  OBR.contextMenu.create({
+    id: "nimble.tg",
+    icons: [{ icon: new URL("target.svg", location.href).href, label: "ล็อกเป้า / ปลดเป้า (Nimble)", filter: { every: [{ key: "layer", value: "CHARACTER" }] } }],
+    onClick: ctx => lockTarget(ctx.items[0]),
+  });
   OBR.contextMenu.create({
     id: "nimble.add",
     icons: [{ icon: new URL("icon.svg", location.href).href, label: "เพิ่มเข้า Nimble Tracker", filter: { every: [{ key: "layer", value: "CHARACTER" }] } }],
@@ -91,16 +129,17 @@ OBR.onReady(async () => {
   });
   OBR.room.onMetadataChange(m => {
     if (!m[K]) return;
-    const prev = S.active; S = m[K]; placeRing(); if (S.active !== prev) setBase();
+    const prev = S.active; S = m[K]; placeRing(); placeTarget(); if (S.active !== prev) setBase();
     if (S.cam && S.active && S.active !== prev) focus(S.active);
   });
   const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
   try { gm = (await OBR.player.getRole()) === "GM"; } catch (e) {}
   let closed = false; try { closed = localStorage.getItem("nimble.q") === "0"; } catch (e) {}
   if (!closed) openQuick();
-  if (await OBR.scene.isReady()) { readGrid(); setBase(); placeRing(); }
-  OBR.scene.onReadyChange(r => { ids = null; lid = null; if (r) { readGrid(); setBase(); placeRing(); } });
+  if (await OBR.scene.isReady()) { readGrid(); setBase(); placeRing(); placeTarget(); }
+  OBR.scene.onReadyChange(r => { ids = null; lid = null; tid = null; if (r) { readGrid(); setBase(); placeRing(); placeTarget(); } });
   OBR.scene.items.onChange(its => {
+    if (S.tg) placeTarget();
     if (!S.active) return; placeRing();
     const it = its.find(i => i.id === S.active), u = S.u[S.active];
     if (!it || !u || !lp) return;

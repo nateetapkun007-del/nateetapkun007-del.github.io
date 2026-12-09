@@ -57,6 +57,12 @@ hr{border:0;border-top:1px solid #3d2f17;margin:10px 0}
 #pre{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}
 #pre:empty{display:none}
 .pr i{font-style:normal;color:#d9503a;margin-left:4px;padding:0 3px}
+.tg{background:#120d08;border:1px solid #6b3a30;border-radius:6px;padding:6px;margin-bottom:6px;font-size:11px}
+.tg b{display:block;color:#ff8a70}
+.tg span{color:#a39370;font-size:10px}
+.tg div{display:flex;gap:4px;margin-top:5px}
+.tg button{flex:1;padding:3px 0}
+.tg .on{border-color:var(--g);color:var(--g);box-shadow:0 0 8px #e8b84a66}
 @keyframes tumble{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-9px) rotate(110deg)}60%{transform:translateY(0) rotate(230deg)}100%{transform:translateY(0) rotate(360deg)}}
 @keyframes pop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -66,11 +72,13 @@ hr{border:0;border-top:1px solid #3d2f17;margin:10px 0}
   <div id="who"></div>
   <div id="act"></div>
   <hr>
+  <div id="tgt"></div>
   <div id="pre"></div>
   <div id="dice"></div>
   <div id="pool"></div>
   <div class="mr"><button id="am" title="เสียเปรียบเพิ่ม">−</button><span id="al" title="คลิกเพื่อรีเซ็ตเป็นปกติ"></span><button id="ap" title="ได้เปรียบเพิ่ม">+</button></div>
   <div class="mr"><span>โบนัส</span><input id="mod" value="0"><label class="pl" style="margin:0 0 0 auto"><input type="checkbox" id="pl">ธรรมดา</label></div>
+  <label class="pl"><input type="checkbox" id="dm" checked>ดาเมจลดเลือดเป้า 🎯</label>
   <div class="mr"><button id="go">⚄ ทอย</button><button id="sv" title="บันทึกถาดนี้เป็นพรีเซ็ต">💾</button><button id="clr" title="ล้างถาด">✕</button></div>
   <div id="out"></div>
 </div>
@@ -143,8 +151,8 @@ $("#ap").onclick = () => { adv++; drawAdv(); };
 $("#al").onclick = () => { adv = 0; drawAdv(); };
 $("#go").onclick = async () => {
   if (!pool.length) return;
-  const ds = pool.slice(), mod = parseInt($("#mod").value) || 0;
-  show(ds, mod, rollNow(ds, mod, $("#pl").checked, adv), await OBR.player.getName());
+  const ds = pool.slice(), mod = parseInt($("#mod").value) || 0, r = rollNow(ds, mod, $("#pl").checked, adv);
+  show(ds, mod, r, await OBR.player.getName()).then(() => sendDmg(ds, r, mod));
 };
 const drawPre = () => { $("#pre").innerHTML = (S.pre || []).map((p, i) => `<span class="chip pr" data-pi="${i}" title="คลิกเพื่อโหลดเข้าถาด">${esc(p.n)}<i data-px="${i}" title="ลบ">×</i></span>`).join(""); };
 $("#pre").onclick = e => {
@@ -159,12 +167,27 @@ $("#sv").onclick = () => {
   S.pre = [...(S.pre || []), { n: label(pool) + (m ? (m > 0 ? "+" : "") + m : ""), p: pool.slice(), m, a: adv }].slice(-8);
   drawPre(); save();
 };
+async function drawTg() {
+  const u = S.u[S.tg];
+  if (!u) { $("#tgt").innerHTML = `<div class="em" style="font-size:10.5px">🎯 ยังไม่ได้ล็อกเป้า · คลิกขวาที่โทเค็น แล้วเลือก “ล็อกเป้า” หรือกด 🎯 ในแผงหลัก</div>`; return; }
+  let nm = "?"; try { const [it] = await OBR.scene.items.getItems([S.tg]); nm = it?.name || it?.text?.plainText || "?"; } catch (e) {}
+  $("#tgt").innerHTML = `<div class="tg"><b>🎯 ${esc(nm)}</b><span>${{ n: "ไม่มีเกราะ", m: "เกราะกลาง", h: "เกราะหนัก" }[u.at || "n"]} · AR ${u.ar || 0} · โล่ ${u.sh || 0}</span><div><button data-t="df" class="${u.df ? "on" : ""}" title="เป้ากำลัง Defend: ลดดาเมจด้วยค่าเกราะ แล้วใช้ Reaction">🛡 Defend</button><button data-t="x">ปลดเป้า</button></div></div>`;
+}
+$("#tgt").onclick = e => {
+  const t = e.target.dataset.t; if (!t) return;
+  if (t === "df" && S.u[S.tg]) S.u[S.tg].df = !S.u[S.tg].df; else if (t === "x") S.tg = null; else return;
+  drawTg(); save();
+};
+const sendDmg = (ds, r, mod) => {
+  if (!S.tg || !S.u[S.tg] || !$("#dm").checked || $("#pl").checked || ds[0] === 20 || r.miss) return;
+  OBR.broadcast.sendMessage("nimble.dmg", { t: S.tg, d: r.vals.concat(r.extra).reduce((a, b) => a + b, 0), m: mod }, { destination: "ALL" });
+};
 drawAdv();
 
 OBR.onReady(async () => {
-  OBR.room.onMetadataChange(m => { if (m[K]) { S = m[K]; draw(); drawPre(); } });
+  OBR.room.onMetadataChange(m => { if (m[K]) { S = m[K]; draw(); drawPre(); drawTg(); } });
   const m = await OBR.room.getMetadata(); if (m[K]) S = m[K];
-  draw(); drawPre();
+  draw(); drawPre(); drawTg();
   OBR.scene.onReadyChange(r => { if (r) draw(); });
 });
 </script>
